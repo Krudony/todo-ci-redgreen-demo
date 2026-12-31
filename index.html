@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายการสิ่งที่ต้องทำ</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1b2430; --muted: #5b6875;
+    --line: #d6dee6; --accent: #1f6f54; --accent-dark: #185a44; --soft: #e8f4ee;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Sarabun", "Noto Sans Thai", "Leelawadee UI", Tahoma, system-ui, sans-serif;
+    font-size: 17px; line-height: 1.6;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 1.5rem; line-height: 1.35; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; }
+  label { display: block; width: 100%; font-weight: 700; margin-bottom: 2px; }
+  input[type="text"] {
+    flex: 1 1 180px; min-width: 0; padding: 11px 12px;
+    border: 1px solid #b8c3ce; border-radius: 10px; font: inherit; color: var(--ink); background: #fff;
+  }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 10px;
+    padding: 11px 18px; min-height: 46px; cursor: pointer;
+  }
+  #add-btn { background: var(--accent); color: #fff; flex: 0 0 auto; }
+  #add-btn:hover { background: var(--accent-dark); }
+  .hint { min-height: 1.4em; margin: 8px 0 0; font-size: 14.5px; color: var(--muted); }
+  ul#todo-list { list-style: none; margin: 14px 0 0; padding: 0; }
+  ul#todo-list li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 4px; border-top: 1px solid var(--line); overflow-wrap: anywhere;
+  }
+  ul#todo-list li span { flex: 1 1 auto; min-width: 0; }
+  .empty { color: var(--muted); font-size: 15px; margin: 12px 0 0; }
+  :focus-visible { outline: 3px solid #7fb3d5; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>รายการสิ่งที่ต้องทำ</h1>
+  <p class="sub">พิมพ์รายการแล้วกดเพิ่ม รายการจะถูกเก็บไว้ในเบราว์เซอร์เครื่องนี้</p>
+  <div class="card">
+    <form id="todo-form" autocomplete="off">
+      <label for="new-item">เพิ่มรายการใหม่</label>
+      <input id="new-item" type="text" maxlength="200" placeholder="เช่น ซื้อนม, ส่งการบ้าน">
+      <button id="add-btn" type="submit">เพิ่ม</button>
+    </form>
+    <p id="hint" class="hint" role="status" aria-live="polite"></p>
+    <p id="empty" class="empty">ยังไม่มีรายการ</p>
+    <ul id="todo-list" aria-label="รายการที่ต้องทำ"></ul>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "todo-redgreen-v1";
+  var form = document.getElementById("todo-form");
+  var input = document.getElementById("new-item");
+  var list = document.getElementById("todo-list");
+  var hint = document.getElementById("hint");
+  var empty = document.getElementById("empty");
+  var items = loadItems();
+
+  function loadItems() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (x) { return typeof x === "string" && x.trim() !== ""; });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveItems() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) { /* เก็บไม่ได้ก็ใช้ในหน่วยความจำต่อ */ }
+  }
+
+  function setHint(text) { hint.textContent = text; }
+
+  function render() {
+    list.textContent = "";
+    items.forEach(function (text) {
+      var li = document.createElement("li");
+      var span = document.createElement("span");
+      span.textContent = text;
+      li.appendChild(span);
+      list.appendChild(li);
+    });
+    empty.hidden = items.length > 0;
+  }
+
+  function addItem() {
+    var value = input.value.trim();
+    if (value === "") {
+      setHint("พิมพ์รายการก่อนกดเพิ่ม");
+      input.focus();
+      return;
+    }
+    items.push(value);
+    saveItems();
+    render();
+    input.value = "";
+    setHint("เพิ่มรายการแล้ว");
+    input.focus();
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    addItem();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
