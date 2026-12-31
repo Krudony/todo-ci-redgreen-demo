@@ -8,6 +8,7 @@
   :root {
     --bg: #f4f6f8; --card: #ffffff; --ink: #1b2430; --muted: #5b6875;
     --line: #d6dee6; --accent: #1f6f54; --accent-dark: #185a44; --soft: #e8f4ee;
+    --danger: #a23a2a; --danger-soft: #fbeae6;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -32,6 +33,8 @@
   }
   #add-btn { background: var(--accent); color: #fff; flex: 0 0 auto; }
   #add-btn:hover { background: var(--accent-dark); }
+  .delete-btn { background: var(--danger-soft); color: var(--danger); padding: 7px 14px; min-height: 38px; flex: 0 0 auto; }
+  .delete-btn:hover { background: #f5d9d2; }
   .hint { min-height: 1.4em; margin: 8px 0 0; font-size: 14.5px; color: var(--muted); }
   ul#todo-list { list-style: none; margin: 14px 0 0; padding: 0; }
   ul#todo-list li {
@@ -75,7 +78,11 @@
       var raw = window.localStorage.getItem(STORAGE_KEY);
       var parsed = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter(function (x) { return typeof x === "string" && x.trim() !== ""; });
+      return parsed.map(function (entry) {
+        if (typeof entry === "string") return { text: entry }; // ข้อมูลแบบเก่าที่เคยเก็บเป็นข้อความ
+        if (entry && typeof entry.text === "string") return { text: entry.text };
+        return null;
+      }).filter(function (entry) { return entry !== null && entry.text.trim() !== ""; });
     } catch (e) {
       return [];
     }
@@ -89,11 +96,18 @@
 
   function render() {
     list.textContent = "";
-    items.forEach(function (text) {
+    items.forEach(function (item, index) {
       var li = document.createElement("li");
       var span = document.createElement("span");
-      span.textContent = text;
+      span.textContent = item.text;
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "delete-btn";
+      del.textContent = "ลบ";
+      del.setAttribute("aria-label", "ลบ " + item.text);
+      del.addEventListener("click", function () { deleteItem(index); });
       li.appendChild(span);
+      li.appendChild(del);
       list.appendChild(li);
     });
     empty.hidden = items.length > 0;
@@ -106,12 +120,20 @@
       input.focus();
       return;
     }
+    // จงใจทำให้พังในคอมมิตที่ 2: เก็บเป็นข้อความธรรมดา ทั้งที่ render() อ่าน item.text
     items.push(value);
     saveItems();
     render();
     input.value = "";
     setHint("เพิ่มรายการแล้ว");
     input.focus();
+  }
+
+  function deleteItem(index) {
+    items.splice(index, 1);
+    saveItems();
+    render();
+    setHint("ลบรายการแล้ว");
   }
 
   form.addEventListener("submit", function (event) {
