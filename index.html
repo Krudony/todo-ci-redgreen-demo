@@ -120,8 +120,7 @@
       input.focus();
       return;
     }
-    // จงใจทำให้พังในคอมมิตที่ 2: เก็บเป็นข้อความธรรมดา ทั้งที่ render() อ่าน item.text
-    items.push(value);
+    items.push({ text: value });
     saveItems();
     render();
     input.value = "";
